@@ -65,15 +65,18 @@ public final class ReadCodesManagerImpl implements ReadCodesManager {
     @Override
     public final int readCodes() {
         final ArrayList<EcuQuery> queries = new ArrayList<EcuQuery>();
-        // An ECU with shorter init data supports fewer codes: stop before D256
+        final Settings settings = SettingsManager.getSettings();
+        // An SSM ECU with shorter init data supports fewer codes: stop before D256
         // or D488 when the list has them. Otherwise every code in the list is read.
-        final String lastCode = ecuInitLength < 56 ? "D256"
-                              : ecuInitLength < 104 ? "D488" : null;
         int end = dtcodes.size();
-        for (int i = 0; lastCode != null && i < dtcodes.size(); i++) {
-            if (dtcodes.get(i).getId().equals(lastCode)) {
-                end = i;
-                break;
+        if ("SSM".equalsIgnoreCase(settings.getLoggerProtocol())) {
+            final String lastCode = ecuInitLength < 56 ? "D256"
+                                  : ecuInitLength < 104 ? "D488" : null;
+            for (int i = 0; lastCode != null && i < dtcodes.size(); i++) {
+                if (dtcodes.get(i).getId().equals(lastCode)) {
+                    end = i;
+                    break;
+                }
             }
         }
         if (LOGGER.isDebugEnabled())
@@ -87,7 +90,6 @@ public final class ReadCodesManagerImpl implements ReadCodesManager {
                 LOGGER.debug("Adding query for DTC: " + dtcodes.get(i).getName());
         }
 
-        final Settings settings = SettingsManager.getSettings();
         final String target = settings.getDestinationTarget().getName().toUpperCase();
         try {
             final LoggerConnection connection = getConnection(
