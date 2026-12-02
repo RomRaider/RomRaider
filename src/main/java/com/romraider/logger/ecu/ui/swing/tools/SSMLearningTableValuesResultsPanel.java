@@ -223,7 +223,8 @@ public class SSMLearningTableValuesResultsPanel extends JDialog {
         for (int i = 0; i < afLearningTable.getColumnCount(); i++) {
             column = afLearningTable.getColumnModel().getColumn(i);
             if (i == 0) {
-                column.setPreferredWidth(40);
+                // wider when the rows are ranges rather than bank numbers
+                column.setPreferredWidth(afRowsLabel.equals(rb.getString("BANK")) ? 40 : 75);
             }
             else {
                 column.setPreferredWidth(120);
