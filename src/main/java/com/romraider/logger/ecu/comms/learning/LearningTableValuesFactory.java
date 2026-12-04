@@ -19,6 +19,7 @@
 
 package com.romraider.logger.ecu.comms.learning;
 
+import com.romraider.io.protocol.ProtocolFactory;
 import com.romraider.logger.ecu.exception.UnsupportedProtocolException;
 
 public final class LearningTableValuesFactory {
@@ -39,6 +40,6 @@ public final class LearningTableValuesFactory {
 
     private static String getClassName(String protocol) {
         final Package pkg = LearningTableValuesFactory.class.getPackage();
-        return pkg.getName() + "." + protocol.toUpperCase() + "LearningTableValues";
+        return pkg.getName() + "." + ProtocolFactory.implementationOf(protocol).toUpperCase() + "LearningTableValues";
     }
 }
