@@ -39,7 +39,7 @@ public abstract class Table implements Serializable, Comparable<Table> {
     private static final long serialVersionUID = 6559256489995552645L;
     protected static final Logger LOGGER = Logger.getLogger(Table.class);
     protected static final String ST_DELIMITER = "\t\n\r\f";
-    protected static Settings.Endian memModelEndian;
+    protected Settings.Endian memModelEndian;
 
     protected TableView tableView;
     protected TableFrame tableFrame;
@@ -258,6 +258,12 @@ public abstract class Table implements Serializable, Comparable<Table> {
 
     public void setStorageType(int storageType) {
         this.storageType = storageType;
+    }
+
+    public int getStorageByteLength() {
+        if (storageType == Settings.STORAGE_TYPE_FLOAT) return 4;
+        if (storageType == Settings.STORAGE_TYPE_MOVI20 || storageType == Settings.STORAGE_TYPE_MOVI20S) return 3;
+        return storageType;
     }
 
     public boolean isSignedData() {
@@ -695,12 +701,12 @@ public abstract class Table implements Serializable, Comparable<Table> {
     }
 
     public void setUserLevel(int userLevel) {
-        this.userLevel = userLevel;
         if (userLevel > 5) {
             userLevel = 5;
         } else if (userLevel < 1) {
             userLevel = 1;
         }
+        this.userLevel = userLevel;
     }
 
     public void setScaleByCategory(String scaleName) throws NameNotFoundException {

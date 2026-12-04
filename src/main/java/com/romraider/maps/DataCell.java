@@ -346,7 +346,7 @@ public class DataCell implements Serializable  {
 
     public static int getMemoryStartAddress(DataCell cell) {
         Table t = cell.getTable();
-        return t.getStorageAddress() + cell.getIndexInTable() * t.getStorageType() - t.getRamOffset();
+        return t.getStorageAddress() + cell.getIndexInTable() * t.getStorageByteLength() - t.getRamOffset();
     }
 
     public Settings getSettings()
@@ -507,6 +507,11 @@ public class DataCell implements Serializable  {
 
         double checkedValue = newBinValue;
 
+        // Integer cells are stored whole, round interpolated values instead of cutting them off
+        if (table.getStorageType() != Settings.STORAGE_TYPE_FLOAT) {
+            checkedValue = Math.round(checkedValue);
+        }
+
         // make sure it's in range
         if (checkedValue < minAllowedBin) {
             checkedValue = minAllowedBin;
@@ -529,6 +534,7 @@ public class DataCell implements Serializable  {
 
     public void increment(double increment) throws UserLevelException {
         double oldValue = getRealValue();
+        double oldBinValue = binValue;
 
         if (table.getCurrentScale().getCoarseIncrement() < 0.0) {
             increment = 0.0 - increment;
@@ -555,8 +561,9 @@ public class DataCell implements Serializable  {
 
         //Make sure we always change something. If the defined increment is too small this triggers
         //TODO: This should use real values
+        // Only retry when rounding swallowed the step, a refused write would retry forever
         if (table.getStorageType() != Settings.STORAGE_TYPE_FLOAT &&
-                oldValue == getRealValue() &&
+                oldValue == getRealValue() && Math.round(incResult) == oldBinValue &&
                 ((increment > 0 && binValue < maxAllowedBin) || (increment < 0 && binValue > minAllowedBin))) {
             if (LOGGER.isDebugEnabled())
                 LOGGER.debug(maxAllowedBin + " " + binValue);
