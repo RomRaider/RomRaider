@@ -111,7 +111,8 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         final boolean logging = logger.isLogging();
         try {
             final SUBUDSLearningDefinition def = SUBUDSLearningDefinition.load(
-                    new File(settings.getLoggerDefinitionFilePath()), ecuDef.getEcuId());
+                    new File(settings.getLoggerDefinitionFilePath()), settings.getLoggerProtocol(),
+                    ecuDef.getEcuId());
             if (def == null) {
                 showMessageDialog(logger, MessageFormat.format(rb.getString("NODEF"), ecuDef.getEcuId()),
                         rb.getString("LTV"), ERROR_MESSAGE);

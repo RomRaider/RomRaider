@@ -132,6 +132,26 @@ public class SUBUDSAddressPlanTest {
     }
 
     @Test
+    public void elevenIdentifiersForMpc574xr() {
+        final List<EcuQuery> queries = new ArrayList<EcuQuery>();
+        for (int i = 0; i < 110; i++) {
+            queries.add(byteAt(0xFFF88000L + 0x10 * i));
+        }
+        final SUBUDSLoggerProtocol mpc = new SUBUDSLoggerProtocol("MPC574XR");
+        final int[] dids = mpc.buildAddressPlan(queries).getDids();
+        assertEquals(11, dids.length);
+        assertEquals(0xF30A, dids[10]);
+        queries.add(byteAt(0xFFF88000L + 0x10 * 110));
+        assertEquals(12, new SUBUDSLoggerProtocol("RH850").buildAddressPlan(queries).getDids().length);
+        try {
+            mpc.buildAddressPlan(queries);
+            fail("12 identifiers planned for MPC574XR");
+        }
+        catch (UnsupportedProtocolException expected) {
+        }
+    }
+
+    @Test
     public void replyLimit() {
         final List<EcuQuery> queries = new ArrayList<EcuQuery>();
         for (int i = 0; i < 1025; i++) {                          // 4100 bytes

@@ -29,6 +29,8 @@ import static com.romraider.util.HexUtil.asHex;
 import static com.romraider.util.ParamChecker.checkNotNull;
 import static com.romraider.util.ParamChecker.checkNotNullOrEmpty;
 
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -45,7 +47,36 @@ import com.romraider.logger.ecu.exception.InvalidResponseException;
 import com.romraider.logger.ecu.exception.UnsupportedProtocolException;
 
 public final class SUBUDSLoggerProtocol implements LoggerProtocolSUBUDS {
+    /**
+     * Dynamic identifiers (from F300) the ECUs of a protocol id accept, where
+     * fewer than SUBUDSAddressPlan.MAX_DIDS: the MPC574xR ECUs have F300-F30A
+     * only, and refuse a define of F30B or later. The protocol id is the
+     * logger definition section RomRaider was set to (see
+     * ProtocolFactory.implementationOf), so a selection that needs more is
+     * stopped before anything is sent.
+     */
+    private static final Map<String, Integer> IDENTIFIERS = new HashMap<String, Integer>();
+    static {
+        IDENTIFIERS.put("MPC574XR", 11);
+    }
+
     private final ProtocolSUBUDS protocol = new SUBUDSProtocol();
+    private final int maxDids;
+
+    public SUBUDSLoggerProtocol() {
+        this("SUBUDS");
+    }
+
+    /** protocolId: the logger definition section this protocol serves. */
+    public SUBUDSLoggerProtocol(String protocolId) {
+        final Integer n = IDENTIFIERS.get(protocolId.toUpperCase());
+        maxDids = n == null ? SUBUDSAddressPlan.MAX_DIDS : n;
+    }
+
+    /** The most dynamic identifiers an address plan may use. */
+    public int getMaxDids() {
+        return maxDids;
+    }
 
     @Override
     public byte[] constructEcuInitRequest(Module module) {
@@ -74,7 +105,7 @@ public final class SUBUDSLoggerProtocol implements LoggerProtocolSUBUDS {
 
     @Override
     public SUBUDSAddressPlan buildAddressPlan(Collection<EcuQuery> queries) {
-        return SUBUDSAddressPlan.build(filterDuplicates(queries));
+        return SUBUDSAddressPlan.build(filterDuplicates(queries), maxDids);
     }
 
     @Override

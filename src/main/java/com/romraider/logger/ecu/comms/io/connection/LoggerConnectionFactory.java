@@ -19,6 +19,7 @@
 
 package com.romraider.logger.ecu.comms.io.connection;
 
+import com.romraider.io.protocol.ProtocolFactory;
 import com.romraider.io.connection.ConnectionManager;
 import static com.romraider.io.connection.ConnectionManagerFactory.getManager;
 import com.romraider.io.connection.ConnectionProperties;
@@ -48,7 +49,8 @@ public final class LoggerConnectionFactory {
     	else {
 	        try {
 	        	Class<?> cls = Class.forName(LoggerConnectionFactory.
-	        			class.getPackage().getName() +  "." + protocolName + "LoggerConnection");
+	        			class.getPackage().getName() +  "." +
+	        			ProtocolFactory.implementationOf(protocolName) + "LoggerConnection");
 	            return (LoggerConnection) cls.getConstructor(
 	            		ConnectionManager.class).newInstance(manager);
 	        } catch (Exception e) {
