@@ -30,8 +30,9 @@ import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
- * The &lt;learning&gt; block of a logger definition's SUBUDS protocol: where
- * one ECU keeps its learned values in RAM and how to show them.
+ * The &lt;learning&gt; block of a logger definition's SUBUDS protocol (or of a
+ * protocol that uses the SUBUDS requests, such as RH850): where one ECU keeps
+ * its learned values in RAM and how to show them.
  * <pre>
  * &lt;protocol id="SUBUDS"&gt; ...
  *  &lt;learning flkcrows="7" flkccols="5" flkctype="int16" flkcexpr="x/256*0.3515625"
@@ -55,8 +56,14 @@ public final class SUBUDSLearningDefinition {
     private SUBUDSLearningDefinition() {
     }
 
-    /** The learning block for one ECU ID, or null if the file has none for it. */
+    /** The SUBUDS protocol's learning block for one ECU ID, or null if the file has none for it. */
     public static SUBUDSLearningDefinition load(File loggerDefinition, final String ecuId) throws Exception {
+        return load(loggerDefinition, "SUBUDS", ecuId);
+    }
+
+    /** The learning block of the named protocol for one ECU ID, or null if the file has none for it. */
+    public static SUBUDSLearningDefinition load(File loggerDefinition, final String protocolId,
+            final String ecuId) throws Exception {
         final SUBUDSLearningDefinition def = new SUBUDSLearningDefinition();
         final boolean[] found = {false};
         SAXParserFactory.newInstance().newSAXParser().parse(loggerDefinition, new DefaultHandler() {
@@ -66,7 +73,7 @@ public final class SUBUDSLearningDefinition {
             @Override
             public void startElement(String uri, String localName, String qName, Attributes a) {
                 if ("protocol".equals(qName)) {
-                    inSubuds = "SUBUDS".equalsIgnoreCase(a.getValue("id"));
+                    inSubuds = protocolId.equalsIgnoreCase(a.getValue("id"));
                 }
                 else if (inSubuds && "learning".equals(qName)) {
                     inLearning = true;

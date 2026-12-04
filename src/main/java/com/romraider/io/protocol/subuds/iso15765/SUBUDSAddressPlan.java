@@ -39,7 +39,8 @@ import com.romraider.util.ResourceUtil;
 
 /**
  * Packs the queries' RAM bytes into address ranges and dynamic identifiers
- * (F300-F313) within the ECU limits: 10 ranges per identifier, 100 bytes per
+ * (from F300: 20 on most ECUs, F300-F313, fewer where the protocol id's ECUs
+ * accept fewer, see SUBUDSLoggerProtocol) within the ECU limits: 10 ranges per identifier, 100 bytes per
  * range, 0x3FE bytes per identifier, a reply of at most 0xFFF bytes. Which
  * addresses can be logged is left to the ECU: it refuses a range outside its
  * RAM windows (NRC 0x31), and the connection reports the parameters of that
@@ -74,7 +75,15 @@ public final class SUBUDSAddressPlan {
     }
 
     public static SUBUDSAddressPlan build(Collection<EcuQuery> queries) {
+        return build(queries, MAX_DIDS);
+    }
+
+    /** As build(queries), with at most maxDids identifiers (from F300). */
+    public static SUBUDSAddressPlan build(Collection<EcuQuery> queries, int maxDids) {
         checkNotNullOrEmpty(queries, "queries");
+        if (maxDids < 1 || maxDids > MAX_DIDS) {
+            throw new IllegalArgumentException("maxDids " + maxDids);
+        }
         final Map<String, long[]> queryBytes = new LinkedHashMap<String, long[]>();
         final Map<String, String> queryNames = new HashMap<String, String>();
         final TreeSet<Long> needed = new TreeSet<Long>();
@@ -118,10 +127,10 @@ public final class SUBUDSAddressPlan {
             did.add(r);
             didBytes += (int) r[1];
         }
-        if (perDid.size() > MAX_DIDS) {
+        if (perDid.size() > maxDids) {
             throw new UnsupportedProtocolException(MessageFormat.format(
                     rb.getString("TOOMANYRANGES"), String.valueOf(merged.size()),
-                    String.valueOf(perDid.size()), String.valueOf(MAX_DIDS)));
+                    String.valueOf(perDid.size()), String.valueOf(maxDids)));
         }
 
         // reply offset and identifier of every needed byte
