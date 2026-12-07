@@ -45,7 +45,9 @@ import org.xml.sax.helpers.DefaultHandler;
  *  &lt;/learning&gt;
  * </pre>
  * The tables are row-major (cell = cols x row + col). Any address may be left
- * out. The axis attributes name the ROM definition's scalars that hold the
+ * out. Types: int8/uint8, int16/uint16, int32/uint32, float. flkcstride and
+ * afstride (optional) give the bytes from one cell to the next where cells are
+ * not adjacent (an ECU that keeps each learned value with its complement). The axis attributes name the ROM definition's scalars that hold the
  * row / column boundaries (%d = 1, 2, ...). The stock logger parser ignores
  * these elements.
  */

@@ -156,10 +156,11 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         final int fr = def.getInt("flkcrows", 7), fc = def.getInt("flkccols", 5);
         final String ftype = def.get("flkctype", "int16");
         final EcuQuery[] flkc = def.address("flkc") == null ? null
-                : block(all, "FLKC", def.address("flkc"), fr * fc, ftype, def.get("flkcexpr", "x"), "°", "0.00", endian);
+                : block(all, "FLKC", def.address("flkc"), fr * fc, def.getInt("flkcstride", 0), ftype,
+                        def.get("flkcexpr", "x"), "°", "0.00", endian);
         final int ar = def.getInt("afrows", 2), ac = def.getInt("afcols", 5);
         final EcuQuery[] af = def.address("aflearning") == null ? null
-                : block(all, "AFL", def.address("aflearning"), ar * ac, def.get("aftype", "int8"),
+                : block(all, "AFL", def.address("aflearning"), ar * ac, def.getInt("afstride", 0), def.get("aftype", "int8"),
                         def.get("afexpr", "x"), "%", "0.00", endian);
         final EcuQuery dam = def.address("dam") == null ? null
                 : one(all, "DAM", def.address("dam"), def.get("damtype", "uint8"), def.get("damexpr", "x"), "DAM", "0.000", endian);
@@ -212,10 +213,10 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         return r;
     }
 
-    /** n consecutive values of the storage type's size starting at address. */
-    static EcuQuery[] block(List<EcuQuery> all, String id, String address, int n, String type, String expr,
-            String units, String format, Settings.Endian endian) {
-        final int size = type.contains("16") ? 2 : type.contains("32") ? 4 : 1;
+    /** n values starting at address, stride bytes apart (0: the storage type's size, i.e. consecutive). */
+    static EcuQuery[] block(List<EcuQuery> all, String id, String address, int n, int stride, String type,
+            String expr, String units, String format, Settings.Endian endian) {
+        final int size = stride > 0 ? stride : size(type);
         final long start = Long.parseLong(address.replace("0x", ""), 16);
         final EcuQuery[] q = new EcuQuery[n];
         for (int i = 0; i < n; i++) {
@@ -227,13 +228,18 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
 
     static EcuQuery one(List<EcuQuery> all, String id, String address, String type, String expr,
             String units, String format, Settings.Endian endian) {
-        final int size = type.contains("16") ? 2 : type.contains("32") ? 4 : 1;
+        final int size = size(type);
         final EcuDataConvertor convertor = new EcuParameterConvertorImpl(units, expr, format, -1, type, endian,
                 new HashMap<String, String>(), ConverterMaxMinDefaults.getDefault());
         final EcuQuery q = new EcuQueryImpl(new EcuParameterImpl(id, id, id,
                 new EcuAddressImpl(address, size, -1), null, null, null, new EcuDataConvertor[]{convertor}));
         all.add(q);
         return q;
+    }
+
+    /** Bytes per value: 1, 2 or 4 (int32, uint32 and float). */
+    static int size(String type) {
+        return type.contains("16") ? 2 : type.contains("32") || "float".equalsIgnoreCase(type) ? 4 : 1;
     }
 
     /** "0 - b1-step", "b1 - b2-step", ..., "bn+"; numbered bands when the boundaries are unknown. */

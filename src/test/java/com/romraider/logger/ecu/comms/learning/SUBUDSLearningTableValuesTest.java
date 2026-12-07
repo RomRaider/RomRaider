@@ -107,12 +107,47 @@ public class SUBUDSLearningTableValuesTest {
     @Test
     public void blockQueriesStepByTheStorageSize() {
         final List<EcuQuery> all = new ArrayList<EcuQuery>();
-        final EcuQuery[] q = SUBUDSLearningTableValues.block(all, "FLKC", "0xF81414", 35, "int16",
+        final EcuQuery[] q = SUBUDSLearningTableValues.block(all, "FLKC", "0xF81414", 35, 0, "int16",
                 "x/256*0.3515625", "deg", "0.00", Settings.Endian.BIG);
         assertEquals(35, all.size());
         assertEquals("F81414", q[0].getAddresses()[0].replace("0x", ""));
         assertEquals("F81458", q[34].getAddresses()[0].replace("0x", ""));
         q[1].setResponse(new byte[]{(byte) 0xF9, 0x00});       // -1792 -> -7 counts -> -2.46 degrees
         assertEquals(-2.4609375, q[1].getResponse(), 1e-9);
+    }
+
+    @Test
+    public void floatCellsStepByFourBytes() {
+        final List<EcuQuery> all = new ArrayList<EcuQuery>();
+        final EcuQuery[] q = SUBUDSLearningTableValues.block(all, "FLKC", "0x40000E5C", 64, 0, "float",
+                "x", "deg", "0.00", Settings.Endian.BIG);
+        assertEquals(64, all.size());
+        assertEquals("40000E60", q[1].getAddresses()[0].replace("0x", ""));
+        assertEquals("40000F58", q[63].getAddresses()[0].replace("0x", ""));
+        q[1].setResponse(new byte[]{(byte) 0xC0, 0x20, 0x00, 0x00});   // -2.5f
+        assertEquals(-2.5, q[1].getResponse(), 1e-9);
+    }
+
+    @Test
+    public void strideSkipsTheComplementWords() {
+        // SH72531: each learned float is followed by its complement, so cells are 8 bytes apart
+        final List<EcuQuery> all = new ArrayList<EcuQuery>();
+        final EcuQuery[] q = SUBUDSLearningTableValues.block(all, "FLKC", "0xF81438", 64, 8, "float",
+                "x", "deg", "0.00", Settings.Endian.BIG);
+        assertEquals(64, all.size());
+        assertEquals("F81440", q[1].getAddresses()[0].replace("0x", ""));
+        assertEquals("F81630", q[63].getAddresses()[0].replace("0x", ""));
+        q[2].setResponse(new byte[]{0x3F, (byte) 0xB3, 0x33, 0x33});   // 1.4f
+        assertEquals(1.4, q[2].getResponse(), 1e-6);
+    }
+
+    @Test
+    public void storageSizes() {
+        assertEquals(1, SUBUDSLearningTableValues.size("int8"));
+        assertEquals(1, SUBUDSLearningTableValues.size("uint8"));
+        assertEquals(2, SUBUDSLearningTableValues.size("int16"));
+        assertEquals(2, SUBUDSLearningTableValues.size("uint16"));
+        assertEquals(4, SUBUDSLearningTableValues.size("int32"));
+        assertEquals(4, SUBUDSLearningTableValues.size("float"));
     }
 }
