@@ -48,8 +48,12 @@ import org.xml.sax.helpers.DefaultHandler;
  * out. Types: int8/uint8, int16/uint16, int32/uint32, float. flkcstride and
  * afstride (optional) give the bytes from one cell to the next where cells are
  * not adjacent (an ECU that keeps each learned value with its complement). The axis attributes name the ROM definition's scalars that hold the
- * row / column boundaries (%d = 1, 2, ...). The stock logger parser ignores
- * these elements.
+ * row / column boundaries (%d = 1, 2, ...). Where an ECU keeps its boundaries
+ * in its program rather than its calibration, flkcrowvalues, flkccolvalues,
+ * afrowvalues and afcolvalues (optional, usually per &lt;learningecu&gt;) list
+ * them, comma-separated, in the unit the scalars would have (rpm, g/rev); they
+ * are used when the open ROM has no such scalars. The stock logger parser
+ * ignores these elements.
  */
 public final class SUBUDSLearningDefinition {
     final Map<String, String> common = new HashMap<String, String>();

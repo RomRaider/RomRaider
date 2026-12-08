@@ -95,6 +95,42 @@ public class SUBUDSLearningTableValuesTest {
     }
 
     @Test
+    public void fixedBoundariesWhenTheRomHasNone() {
+        final Map<String, Double> v = new HashMap<String, Double>();
+        final int[] how = {0};
+        assertArrayEquals(new String[]{"0 - 2399", "2400 - 4399", "4400+"},
+                SUBUDSLearningTableValues.rowNames(axes(v), "RPM %d", "2400, 4400", 3, "%.0f", 1, "RPM range",
+                        how));
+        assertEquals(2, how[0]);
+        assertArrayEquals(new String[]{" ", "0.00 - 0.51", "0.52+"},
+                SUBUDSLearningTableValues.columnNames(axes(v), null, "0.52", 2, "%.2f", 0.01, "Load range", how));
+        assertEquals(2, how[0]);
+    }
+
+    @Test
+    public void romBoundariesWinOverFixedOnes() {
+        final Map<String, Double> v = new HashMap<String, Double>();
+        v.put("RPM 1", 2000.0);
+        v.put("RPM 2", 4000.0);
+        final int[] how = {0};
+        assertArrayEquals(new String[]{"0 - 1999", "2000 - 3999", "4000+"},
+                SUBUDSLearningTableValues.rowNames(axes(v), "RPM %d", "2400,4400", 3, "%.0f", 1, "RPM range", how));
+        assertEquals(1, how[0]);
+    }
+
+    @Test
+    public void numberedWhenTheFixedListDoesNotFit() {
+        final int[] how = {0};
+        assertArrayEquals(new String[]{"RPM range 1", "RPM range 2", "RPM range 3"},
+                SUBUDSLearningTableValues.rowNames(axes(new HashMap<String, Double>()), null, "2400", 3, "%.0f", 1,
+                        "RPM range", how));
+        assertArrayEquals(new String[]{"RPM range 1", "RPM range 2"},
+                SUBUDSLearningTableValues.rowNames(axes(new HashMap<String, Double>()), null, "x", 2, "%.0f", 1,
+                        "RPM range", how));
+        assertEquals(0, how[0]);
+    }
+
+    @Test
     public void numberedWhenABoundaryIsMissing() {
         final Map<String, Double> v = new HashMap<String, Double>();
         v.put("RPM 1", 2400.0);                                 // RPM 2 missing

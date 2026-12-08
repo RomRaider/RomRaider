@@ -66,7 +66,9 @@ import com.romraider.util.ResourceUtil;
  * A/F learning table, DAM and the VVT learned rest positions. The table axes
  * come from the ROM definition's boundary scalars when the matching ROM is open
  * in the editor (they live in flash, which UDS only reads with security
- * access); otherwise the rows and columns are numbered.
+ * access); where an ECU keeps its boundaries in its program instead, the
+ * logger definition gives them (flkcrowvalues and the like); otherwise the rows
+ * and columns are numbered.
  */
 public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         implements LearningTableValues {
@@ -176,7 +178,7 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         connection.sendAddressReads(all, module, new PollingStateImpl());
 
         final Result r = new Result();
-        r.axisSource = axes.source();
+        final int[] how = {0};
         r.vehicleInfo.put("CAL ID", ecuDef.getCalId());
         r.vehicleInfo.put("ECU ID", ecuDef.getEcuId());
         r.vehicleInfo.put(rb.getString("CAR"), ecuDef.getCarString().replaceAll("Subaru ", ""));
@@ -186,11 +188,11 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         for (int i = 0; i < 4; i++) {
             if (vvt[i] != null) r.vehicleInfo.put(vvtNames[i], String.format("%.2f°", vvt[i].getResponse()));
         }
-        r.vehicleInfo.put(rb.getString("AXES"), r.axisSource);
-
         if (flkc != null) {
-            r.flkcRpm = rowNames(axes, def.get("flkcrowaxis", null), fr, "%.0f", 1, rb.getString("RPMBAND"));
-            r.flkcLoad = columnNames(axes, def.get("flkccolaxis", null), fc, "%.2f", 0.01, rb.getString("LOADBAND"));
+            r.flkcRpm = rowNames(axes, def.get("flkcrowaxis", null), def.get("flkcrowvalues", null), fr, "%.0f", 1,
+                    rb.getString("RPMBAND"), how);
+            r.flkcLoad = columnNames(axes, def.get("flkccolaxis", null), def.get("flkccolvalues", null), fc, "%.2f",
+                    0.01, rb.getString("LOADBAND"), how);
             for (int row = 0; row < fr; row++) {
                 final List<EcuQuery> cells = new ArrayList<EcuQuery>();
                 cells.add(null);                                   // column 0 holds the row name
@@ -199,8 +201,10 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
             }
         }
         if (af != null) {
-            r.afRanges = columnNames(axes, def.get("afcolaxis", null), ac, "%.2f", 0.01, rb.getString("LOADBAND"));
-            final String[] rows = rowNames(axes, def.get("afrowaxis", null), ar, "%.0f", 1, rb.getString("RPMBAND"));
+            r.afRanges = columnNames(axes, def.get("afcolaxis", null), def.get("afcolvalues", null), ac, "%.2f", 0.01,
+                    rb.getString("LOADBAND"), how);
+            final String[] rows = rowNames(axes, def.get("afrowaxis", null), def.get("afrowvalues", null), ar, "%.0f",
+                    1, rb.getString("RPMBAND"), how);
             for (int row = 0; row < ar; row++) {
                 final List<Object> cells = new ArrayList<Object>();
                 cells.add(rows[row]);
@@ -210,6 +214,9 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
                 r.afLearning.add(cells);
             }
         }
+        // ranges from the open ROM wherever it had them; from the ECU's program (the definition) when only those
+        r.axisSource = (how[0] & 1) == 0 && (how[0] & 2) != 0 ? rb.getString("AXESFIXED") : axes.source();
+        r.vehicleInfo.put(rb.getString("AXES"), r.axisSource);
         return r;
     }
 
@@ -244,6 +251,15 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
 
     /** "0 - b1-step", "b1 - b2-step", ..., "bn+"; numbered bands when the boundaries are unknown. */
     static String[] ranges(Axes axes, String pattern, int n, String fmt, double step, String band) {
+        return ranges(axes, pattern, null, n, fmt, step, band, new int[1]);
+    }
+
+    /**
+     * As above. The boundaries come from the open ROM's scalars named by pattern (how[0] |= 1) or, when those are not
+     * there, from fixed, a comma-separated list of the n - 1 boundaries in the same unit (how[0] |= 2).
+     */
+    static String[] ranges(Axes axes, String pattern, String fixed, int n, String fmt, double step, String band,
+            int[] how) {
         final String[] out = new String[n];
         final double[] b = new double[n - 1];
         boolean known = pattern != null;
@@ -251,6 +267,20 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
             final Double v = axes.value(pattern.contains("%d") ? String.format(pattern, i + 1) : pattern);
             if (v == null) known = false;
             else b[i] = v;
+        }
+        if (known && n > 1) how[0] |= 1;
+        if (!known && fixed != null) {
+            final String[] f = fixed.split(",");
+            known = f.length == n - 1;
+            for (int i = 0; known && i < n - 1; i++) {
+                try {
+                    b[i] = Double.parseDouble(f[i].trim());
+                }
+                catch (NumberFormatException e) {
+                    known = false;
+                }
+            }
+            if (known) how[0] |= 2;
         }
         for (int i = 0; i < n; i++) {
             if (!known) out[i] = band + " " + (i + 1);
@@ -264,9 +294,19 @@ public final class SUBUDSLearningTableValues extends SwingWorker<Void, Void>
         return ranges(axes, pattern, n, fmt, step, band);
     }
 
+    static String[] rowNames(Axes axes, String pattern, String fixed, int n, String fmt, double step, String band,
+            int[] how) {
+        return ranges(axes, pattern, fixed, n, fmt, step, band, how);
+    }
+
     /** Column headings: the results window's first column is the row name, so a blank first. */
     static String[] columnNames(Axes axes, String pattern, int n, String fmt, double step, String band) {
-        final String[] r = ranges(axes, pattern, n, fmt, step, band);
+        return columnNames(axes, pattern, null, n, fmt, step, band, new int[1]);
+    }
+
+    static String[] columnNames(Axes axes, String pattern, String fixed, int n, String fmt, double step, String band,
+            int[] how) {
+        final String[] r = ranges(axes, pattern, fixed, n, fmt, step, band, how);
         final String[] out = new String[n + 1];
         out[0] = " ";
         System.arraycopy(r, 0, out, 1, n);
