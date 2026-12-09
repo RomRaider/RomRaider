@@ -1,4 +1,4 @@
-                - RomRaider 1.1.1 NOV24 2026 -
+                - RomRaider 1.2.0 DEC09 2026 -
       Open-Source ECU Tuning and Logging -- www.romraider.com
 
 
@@ -33,20 +33,20 @@ RomRaider is still in beta status and changing frequently,
 documentation may be incomplete or out of date.
 
 --------------------------------------------
-- 1.1.1 NOV24 2026 Notes (2026-11-24) -
+- 1.2.0 DEC09 2026 Notes (2026-12-09) -
 --------------------------------------------
 This is the latest release of RomRaider from the GitHub repo:
 https://github.com/RomRaider/RomRaider
 
 --------------------------------------
-- 1.1.1 NOV24 2026 Known Issues -
+- 1.2.0 DEC09 2026 Known Issues -
 --------------------------------------
 - Logger
   - Gauge min/max/step limits incomplete in logger.xml
   - ECU connections under Linux are flaky (start the logger after
       you've started the engine)
   - Update latency via injector tab broken for some models (eg. 2007 2.5i)
-  - Switching between SSM, OBD, DS2 and NCS protocol mode may not update the
+  - Switching between SSM, OBD, DS2, NCS and UDS protocol mode may not update the
     parameter list completely.  A Logger restart will update the list correctly.
 Status of these items and more can be viewed at:
     https://github.com/RomRaider/RomRaider/issues?labels=bug&state=open
@@ -54,6 +54,32 @@ Status of these items and more can be viewed at:
 --------------
 - Change Log -
 --------------
+
+1.2.0 DEC09 2026 Notes (2026-12-09)
+----------------------------------
+
+- Editor
+  - Add filter for tables that have pending changes
+  - Fix editor bugs:
+    - Scale: the to_byte approximation returned the last step tried, not the best one
+    - DataCell: integer cells round written values instead of cutting them off
+    - DataCell: increment on a table that refuses the write no longer loops forever
+    - DataCell: float and MOVI20 cells are mapped to their real byte length, so
+      tables sharing an address see each other's edits
+    - Table: the memmodel byte order was static and leaked into the next ROM opened
+    - Table: setUserLevel stored the value before clamping it
+    - Definitions: tables after one marked omit="true" were dropped
+    - Definitions: an unknown checksum type added a null checksum manager
+    - XDF: tables without type flags used the opposite of the default byte order
+    - SettingsManager: tests run on default settings, not the user's settings file
+
+- Logger
+  - HexUtil.hexToInt: accept 32-bit values from 0x80000000 up
+  - Read Codes: query every code in the list, fix the init-length cut-off, may
+    fix issue #48
+  - Add SUBUDS logger protocol: Subaru RAM logging over UDS on CAN supports ECU
+    families: SH725XX, RH850, MPC574XR with a custom Logger XML file
+
 
 1.1.1 NOV24 2026 Notes (2026-11-24)
 ----------------------------------
